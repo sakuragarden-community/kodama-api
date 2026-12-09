@@ -26,7 +26,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** Verifica la logica di business degli eventi: sezione referenziata, default e cancellazione. */
+/** Verifica la logica di business degli eventi: sezione referenziata e cancellazione. */
 @ExtendWith(MockitoExtension.class)
 class EventServiceImplTest {
 
@@ -52,7 +52,7 @@ class EventServiceImplTest {
     void createRejectsUnknownSection() {
         when(sectionRepository.findById(99)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> eventService.create(new EventRequest(99, "Arte libera", "123", 0, true)))
+        assertThatThrownBy(() -> eventService.create(new EventRequest(99, "Arte libera", "123")))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("Section");
 
@@ -60,22 +60,21 @@ class EventServiceImplTest {
     }
 
     @Test
-    @DisplayName("un numero di partecipanti omesso equivale a nessun limite")
-    void missingMaxParticipantsMeansNoLimit() {
+    @DisplayName("la risposta riporta il nome della sezione")
+    void createExposesSectionName() {
         when(sectionRepository.findById(1)).thenReturn(Optional.of(new Section("Arte", "arte")));
         when(eventRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-        EventResponse response = eventService.create(new EventRequest(1, "Arte libera", "123", null, false));
+        EventResponse response = eventService.create(new EventRequest(1, "Arte libera", "123"));
 
-        assertThat(response.maxParticipants()).isZero();
-        assertThat(response.isOpen()).isFalse();
         assertThat(response.sectionName()).isEqualTo("Arte");
+        assertThat(response.interest()).isEqualTo("123");
     }
 
     @Test
     @DisplayName("un evento con dei template non può essere eliminato")
     void deleteRejectsEventWithTemplates() {
-        Event event = new Event(new Section("Arte", "arte"), "Arte libera", "123", 0, true);
+        Event event = new Event(new Section("Arte", "arte"), "Arte libera", "123");
         when(eventRepository.findById(1)).thenReturn(Optional.of(event));
         when(eventTemplateRepository.existsByEventId(1)).thenReturn(true);
 

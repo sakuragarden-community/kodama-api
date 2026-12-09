@@ -162,12 +162,11 @@ Discord.
 | `sectionName`     | string  | solo in risposta                                       |
 | `name`            | string  | obbligatorio, max 100                                  |
 | `interest`        | string  | obbligatorio, ID del ruolo Discord (solo cifre)        |
-| `maxParticipants` | int     | ≥ 0, default `0` = nessun limite                       |
-| `isOpen`          | boolean | obbligatorio; `false` = iscrizione richiesta           |
 
 ### Event templates
 
-Contenuti con cui un evento viene pubblicato su Discord.
+Contenuti con cui un evento viene pubblicato su Discord, insieme al numero di
+partecipanti e alla modalità di accesso delle sue edizioni.
 
 | Metodo   | Path                          | Descrizione                                  |
 |----------|-------------------------------|----------------------------------------------|
@@ -190,6 +189,8 @@ Contenuti con cui un evento viene pubblicato su Discord.
 | `discordNewsChannel`      | string | obbligatorio, ID del canale notizie (solo cifre)             |
 | `discordNewsContent`      | string | obbligatorio, max 1800 (markdown)                            |
 | `discordThreadPost`       | string | opzionale, max 2000; vuoto equivale ad assente               |
+| `maxParticipants`         | int    | ≥ 0, default `0` = nessun limite                             |
+| `isOpen`                  | boolean | obbligatorio; `false` = iscrizione richiesta                |
 
 L'immagine è salvata come data URI e non come URL perché gli URL degli
 allegati Discord scadono. Non compare nelle risposte JSON per non appesantire

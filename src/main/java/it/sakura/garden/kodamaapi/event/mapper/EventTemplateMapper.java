@@ -16,7 +16,7 @@ public class EventTemplateMapper {
     public EventTemplate toEntity(EventTemplateRequest request, Event event) {
         return new EventTemplate(event, request.name(), request.discordEventTitle(), request.discordEventDescription(),
                 request.discordEventImage(), request.discordNewsChannel(), request.discordNewsContent(),
-                threadPost(request));
+                threadPost(request), maxParticipants(request), request.isOpen());
     }
 
     public void merge(EventTemplate template, EventTemplateRequest request, Event event) {
@@ -28,6 +28,8 @@ public class EventTemplateMapper {
         template.setDiscordNewsChannel(request.discordNewsChannel());
         template.setDiscordNewsContent(request.discordNewsContent());
         template.setDiscordThreadPost(threadPost(request));
+        template.setMaxParticipants(maxParticipants(request));
+        template.setOpen(request.isOpen());
     }
 
     public EventTemplateResponse toResponse(EventTemplate template) {
@@ -36,12 +38,17 @@ public class EventTemplateMapper {
         return new EventTemplateResponse(template.getId(), event.getId(), event.getName(),
                 template.getName(), template.getDiscordEventTitle(), template.getDiscordEventDescription(),
                 template.getDiscordNewsChannel(), template.getDiscordNewsContent(),
-                template.getDiscordThreadPost());
+                template.getDiscordThreadPost(), template.getMaxParticipants(), template.isOpen());
     }
 
     /** Un messaggio vuoto equivale a nessun messaggio: il bot userà l'invito generico. */
     private static String threadPost(EventTemplateRequest request) {
         String post = request.discordThreadPost();
         return post == null || post.isBlank() ? null : post;
+    }
+
+    /** Un limite omesso equivale a nessun limite. */
+    private static int maxParticipants(EventTemplateRequest request) {
+        return request.maxParticipants() != null ? request.maxParticipants() : 0;
     }
 }

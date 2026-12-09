@@ -6,7 +6,5 @@ public record EventResponse(
         Integer sectionId,
         String sectionName,
         String name,
-        String interest,
-        int maxParticipants,
-        boolean isOpen) {
+        String interest) {
 }

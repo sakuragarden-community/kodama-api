@@ -11,9 +11,10 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 /**
- * Contenuti con cui un {@link Event} viene pubblicato su Discord: l'evento
+ * Contenuti con cui un {@link Event} viene pubblicato su Discord (l'evento
  * programmato, la notizia nel canale notizie e il messaggio di apertura del
- * thread dei commenti.
+ * thread dei commenti), insieme al numero di partecipanti e alla modalità di
+ * accesso delle sue edizioni.
  */
 @Entity
 @Table(name = "event_templates")
@@ -55,13 +56,21 @@ public class EventTemplate {
     @Column(name = "discord_thread_post", columnDefinition = "text")
     private String discordThreadPost;
 
+    /** Numero massimo di partecipanti; {@code 0} indica nessun limite. */
+    @Column(name = "max_participants", nullable = false)
+    private int maxParticipants;
+
+    /** {@code false} se la partecipazione richiede un'iscrizione. */
+    @Column(name = "is_open", nullable = false)
+    private boolean open;
+
     protected EventTemplate() {
         // richiesto da JPA
     }
 
     public EventTemplate(Event event, String name, String discordEventTitle, String discordEventDescription,
                          String discordEventImage, String discordNewsChannel, String discordNewsContent,
-                         String discordThreadPost) {
+                         String discordThreadPost, int maxParticipants, boolean open) {
         this.event = event;
         this.name = name;
         this.discordEventTitle = discordEventTitle;
@@ -70,6 +79,8 @@ public class EventTemplate {
         this.discordNewsChannel = discordNewsChannel;
         this.discordNewsContent = discordNewsContent;
         this.discordThreadPost = discordThreadPost;
+        this.maxParticipants = maxParticipants;
+        this.open = open;
     }
 
     public Integer getId() {
@@ -138,6 +149,22 @@ public class EventTemplate {
 
     public void setDiscordThreadPost(String discordThreadPost) {
         this.discordThreadPost = discordThreadPost;
+    }
+
+    public int getMaxParticipants() {
+        return maxParticipants;
+    }
+
+    public void setMaxParticipants(int maxParticipants) {
+        this.maxParticipants = maxParticipants;
+    }
+
+    public boolean isOpen() {
+        return open;
+    }
+
+    public void setOpen(boolean open) {
+        this.open = open;
     }
 
     @Override

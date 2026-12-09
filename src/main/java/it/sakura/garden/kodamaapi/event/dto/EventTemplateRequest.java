@@ -3,6 +3,7 @@ package it.sakura.garden.kodamaapi.event.dto;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 
 /**
@@ -18,6 +19,8 @@ import jakarta.validation.constraints.Size;
  *                          ({@code data:image/png;base64,...}), max
  *                          {@value #IMAGE_MAX_BYTES} byte decodificati
  * @param discordThreadPost opzionale: senza, il thread si apre con un invito generico a commentare
+ * @param maxParticipants   numero massimo di partecipanti, {@code 0} (default) per nessun limite
+ * @param isOpen            {@code false} se la partecipazione richiede un'iscrizione
  */
 public record EventTemplateRequest(
 
@@ -55,7 +58,13 @@ public record EventTemplateRequest(
 
         @Size(max = THREAD_POST_MAX_LENGTH,
                 message = "discordThreadPost non può superare i " + THREAD_POST_MAX_LENGTH + " caratteri")
-        String discordThreadPost) {
+        String discordThreadPost,
+
+        @PositiveOrZero(message = "maxParticipants non può essere negativo")
+        Integer maxParticipants,
+
+        @NotNull(message = "isOpen è obbligatorio")
+        Boolean isOpen) {
 
     public static final int DESCRIPTION_MAX_LENGTH = 800;
     public static final int NEWS_MAX_LENGTH = 1800;

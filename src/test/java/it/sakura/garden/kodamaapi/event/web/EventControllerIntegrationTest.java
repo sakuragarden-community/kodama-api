@@ -59,14 +59,15 @@ class EventControllerIntegrationTest {
                 {"name": "Arte", "code": "test-arte"}
                 """);
         int eventId = create("/api/v1/events", """
-                {"sectionId": %d, "name": "Arte libera", "interest": "123456789", "maxParticipants": 12, "isOpen": true}
+                {"sectionId": %d, "name": "Arte libera", "interest": "123456789"}
                 """.formatted(sectionId));
 
         return create("/api/v1/event-templates", """
                 {"eventId": %d, "name": "Arte libera - serata", "discordEventTitle": "Serata di arte libera",
                  "discordEventDescription": "Fare arte è ancora più bello in compagnia!",
                  "discordEventImage": "data:image/png;base64,%s",
-                 "discordNewsChannel": "987654321", "discordNewsContent": "Torna la serata di arte libera!"}
+                 "discordNewsChannel": "987654321", "discordNewsContent": "Torna la serata di arte libera!",
+                 "maxParticipants": 12, "isOpen": false}
                 """.formatted(eventId, Base64.getEncoder().encodeToString(IMAGE)));
     }
 
@@ -113,6 +114,8 @@ class EventControllerIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.eventName").value("Arte libera"))
                 .andExpect(jsonPath("$.name").value("Arte libera - serata"))
+                .andExpect(jsonPath("$.maxParticipants").value(12))
+                .andExpect(jsonPath("$.isOpen").value(false))
                 .andExpect(jsonPath("$.discordThreadPost").doesNotExist())
                 .andExpect(jsonPath("$.discordEventImage").doesNotExist());
 
@@ -128,10 +131,10 @@ class EventControllerIntegrationTest {
         mockMvc.perform(post("/api/v1/events").with(as(Role.BOT))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"sectionId": 1, "name": "", "interest": "abc", "maxParticipants": -1}
+                                {"sectionId": null, "name": "", "interest": "abc"}
                                 """))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.violations.length()").value(4));
+                .andExpect(jsonPath("$.violations.length()").value(3));
     }
 
     @Test

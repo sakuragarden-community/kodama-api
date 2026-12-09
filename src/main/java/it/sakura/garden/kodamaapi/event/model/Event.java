@@ -35,24 +35,14 @@ public class Event {
     @Column(name = "interest", nullable = false, length = 32)
     private String interest;
 
-    /** Numero massimo di partecipanti; {@code 0} indica nessun limite. */
-    @Column(name = "max_participants", nullable = false)
-    private int maxParticipants;
-
-    /** {@code false} se la partecipazione richiede un'iscrizione. */
-    @Column(name = "is_open", nullable = false)
-    private boolean open;
-
     protected Event() {
         // richiesto da JPA
     }
 
-    public Event(Section section, String name, String interest, int maxParticipants, boolean open) {
+    public Event(Section section, String name, String interest) {
         this.section = section;
         this.name = name;
         this.interest = interest;
-        this.maxParticipants = maxParticipants;
-        this.open = open;
     }
 
     public Integer getId() {
@@ -81,22 +71,6 @@ public class Event {
 
     public void setInterest(String interest) {
         this.interest = interest;
-    }
-
-    public int getMaxParticipants() {
-        return maxParticipants;
-    }
-
-    public void setMaxParticipants(int maxParticipants) {
-        this.maxParticipants = maxParticipants;
-    }
-
-    public boolean isOpen() {
-        return open;
-    }
-
-    public void setOpen(boolean open) {
-        this.open = open;
     }
 
     // Senza una chiave naturale l'identità è quella del database: due entità

@@ -15,5 +15,7 @@ public record EventTemplateResponse(
         String discordEventDescription,
         String discordNewsChannel,
         String discordNewsContent,
-        String discordThreadPost) {
+        String discordThreadPost,
+        int maxParticipants,
+        boolean isOpen) {
 }
