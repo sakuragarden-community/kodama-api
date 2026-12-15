@@ -1,6 +1,8 @@
 package it.sakura.garden.kodamaapi.common.web;
 
 import it.sakura.garden.kodamaapi.common.exception.DuplicateResourceException;
+import it.sakura.garden.kodamaapi.common.exception.InvalidRequestException;
+import it.sakura.garden.kodamaapi.common.exception.InvalidStateException;
 import it.sakura.garden.kodamaapi.common.exception.ResourceInUseException;
 import it.sakura.garden.kodamaapi.common.exception.ResourceNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -62,6 +64,19 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiError> handleInUse(ResourceInUseException exception,
                                                 HttpServletRequest request) {
         return build(HttpStatus.CONFLICT, exception.getMessage(), request);
+    }
+
+    @ExceptionHandler(InvalidStateException.class)
+    public ResponseEntity<ApiError> handleInvalidState(InvalidStateException exception,
+                                                       HttpServletRequest request) {
+        return build(HttpStatus.CONFLICT, exception.getMessage(), request);
+    }
+
+    /** Regole di business violate dalla richiesta, verificate dal service. */
+    @ExceptionHandler(InvalidRequestException.class)
+    public ResponseEntity<ApiError> handleInvalidRequest(InvalidRequestException exception,
+                                                         HttpServletRequest request) {
+        return build(HttpStatus.BAD_REQUEST, exception.getMessage(), request);
     }
 
     /** Violazioni di {@code @Valid} sui corpi di richiesta. */

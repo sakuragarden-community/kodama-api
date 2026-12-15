@@ -273,6 +273,139 @@ settingService.setSetting("voice/limits/max_users", "12");
 settingService.setSetting("voice/limits/max_users", "12", "number");
 ```
 
+### Rule sets
+
+Set di regole del regolamento (es. *Regole Fondamentali di Condotta*). Ogni
+regola è un **articolo** (`article` numerico, es. `1`) o un **comma** di un
+articolo (`article` di una lettera, es. `a`): la relazione articolo → comma è
+nella tabella `rule_relations`. Il **riferimento** di una regola è l'articolo
+seguito dall'eventuale lettera del comma (es. `1`, `1a`).
+
+| Metodo   | Path                          | Descrizione                                               |
+|----------|-------------------------------|-----------------------------------------------------------|
+| `GET`    | `/rule-sets`                  | Lista paginata, con l'albero delle regole (default `position,asc`) |
+| `GET`    | `/rule-sets/{id}`             | Dettaglio                                                 |
+| `GET`    | `/rule-sets/by-code/{code}`   | Lookup per chiave naturale                                |
+| `PUT`    | `/rule-sets/by-code/{code}`   | Sincronizza il set (crea, aggiorna, elimina regole)       |
+| `DELETE` | `/rule-sets/by-code/{code}`   | Elimina il set e le sue regole                            |
+
+Il `PUT` è usato da `/setup entity:rules` del bot e riceve l'elenco completo
+delle regole del set, nell'ordine di `setup/rules.json`:
+
+```json
+{
+  "name": "Regole Fondamentali di Condotta",
+  "position": 0,
+  "rules": [
+    {"article": "1", "content": "Sakura Garden è una comunità pacifica…", "shortContent": "Comunità pacifica, libera e inclusiva"},
+    {"article": "1a", "content": "Condanniamo qualsiasi azione…", "shortContent": "Vietati odio, discriminazioni ed estremismi"}
+  ]
+}
+```
+
+- `article`: `\d{1,3}[a-z]?`; un comma richiede che il suo articolo sia
+  presente nella richiesta (`400` altrimenti), come pure un riferimento
+  duplicato (`01` e `1` sono lo stesso articolo);
+- `content` (max 4000) e `shortContent` (versione breve, max 60) sono
+  obbligatori;
+- le regole sono **abbinate per riferimento**: quelle esistenti mantengono il
+  proprio `id` (e quindi i collegamenti con le infrazioni), quelle nuove sono
+  create, quelle assenti eliminate;
+- eliminare una regola citata da un'infrazione è rifiutato con `409`, e nulla
+  viene modificato; lo stesso vale per il `DELETE` del set.
+
+| Campo      | Tipo   | Note                                                   |
+|------------|--------|--------------------------------------------------------|
+| `id`       | int    | generato                                               |
+| `code`     | string | univoco, max 50, `[a-z0-9_-]+`                         |
+| `name`     | string | obbligatorio, max 100                                  |
+| `position` | int    | ordine di lettura dei set                              |
+| `rules`    | array  | articoli in ordine numerico, ognuno con i `children` (commi) in ordine alfabetico; ogni regola ha `id`, `article`, `reference`, `content`, `shortContent` |
+
+### Strikes
+
+Log di moderazione: ogni infrazione (*strike*) registra membro, data, Staff,
+motivazione, gravità, regole infrante, messaggi incriminati e penalità.
+
+| Metodo   | Path            | Descrizione                                                  |
+|----------|-----------------|--------------------------------------------------------------|
+| `GET`    | `/strikes`      | Lista paginata, filtri `?discordId=` e `?username=` (default `committedAt,asc`) |
+| `GET`    | `/strikes/{id}` | Dettaglio                                                    |
+| `POST`   | `/strikes`      | Registrazione                                                |
+| `PUT`    | `/strikes/{id}` | Aggiornamento completo (penalità e regole sono sostituite)   |
+| `DELETE` | `/strikes/{id}` | Eliminazione, con le sue penalità                            |
+
+Il filtro `discordId` trova le infrazioni del membro; `username` (senza
+distinzione di maiuscole) trova solo quelle **senza Discord ID**, cioè quelle
+migrate dal vecchio log scritto a mano. Il bot li passa entrambi.
+
+| Campo             | Tipo      | Note                                                        |
+|-------------------|-----------|-------------------------------------------------------------|
+| `id`              | int       | generato                                                    |
+| `memberDiscordId` | string    | obbligatorio in scrittura, solo cifre (`null` per le infrazioni migrate) |
+| `memberUsername`  | string    | obbligatorio, max 100                                       |
+| `committedAt`     | timestamp | opzionale, default l'istante della registrazione            |
+| `staffDiscordId`  | string    | obbligatorio in scrittura, solo cifre                       |
+| `staffUsername`   | string    | obbligatorio in scrittura, max 100                          |
+| `reason`          | string    | obbligatorio, max 4000                                      |
+| `severity`        | enum      | `MINOR` (lieve), `MODERATE` (media), `SEVERE` (grave)       |
+| `messages`        | string    | opzionale, max 200000: **array JSON serializzato** dei messaggi registrati (`400` se non è un array) |
+| `ruleIds`         | int[]     | in scrittura: regole infrante (`404` se una non esiste)     |
+| `rules`           | array     | in lettura: `id`, `ruleSetCode`, `ruleSetName`, `reference`, `content`, `shortContent` |
+| `penalties`       | array     | almeno una: `{"type": "TIMEOUT", "durationDays": 7}`        |
+
+Penalità: `type` fra `WARNING` (richiamo privato), `TIMEOUT`, `KICK`, `BAN`;
+`durationDays` (> 0) è obbligatorio per `TIMEOUT` e facoltativo per gli altri tipi. Le
+penalità sono **solo registrate**: applicarle su Discord resta allo Staff.
+
+### Penalties
+
+| Metodo | Path         | Descrizione                                                    |
+|--------|--------------|----------------------------------------------------------------|
+| `GET`  | `/penalties` | Lista paginata delle penalità, filtri `?discordId=` e `?username=` come per gli strike |
+
+Restituisce le sole penalità, senza le infrazioni: `id`, `strikeId`,
+`committedAt` (dell'infrazione), `type`, `durationDays`.
+
+### Tickets
+
+Ticket di supporto aperti dai membri. Il ticket vive in un **thread privato**
+del canale dei ticket (`publicThreadId`); in modalità proxy lo Staff scrive in
+un secondo thread privato (`privateThreadId`) e il bot inoltra i messaggi.
+
+| Metodo | Path                           | Descrizione                                             |
+|--------|--------------------------------|---------------------------------------------------------|
+| `GET`  | `/tickets`                     | Lista paginata, filtri `?open=` e `?memberDiscordId=` (default `id,asc`) |
+| `GET`  | `/tickets/{id}`                | Dettaglio                                               |
+| `GET`  | `/tickets/by-thread/{threadId}` | Lookup per uno dei due thread                          |
+| `POST` | `/tickets`                     | Apertura                                                |
+| `POST` | `/tickets/{id}/staff`          | Partecipazione di un membro dello Staff                 |
+| `POST` | `/tickets/{id}/close`          | Chiusura (`409` se già chiuso)                          |
+| `POST` | `/tickets/{id}/reopen`         | Riapertura (`409` se già aperto)                        |
+
+| Campo             | Tipo      | Note                                                   |
+|-------------------|-----------|--------------------------------------------------------|
+| `id`              | int       | generato                                               |
+| `memberDiscordId` | string    | obbligatorio, solo cifre                               |
+| `memberUsername`  | string    | obbligatorio, max 100                                  |
+| `sectionId`       | int       | obbligatorio (`404` se non esiste); in lettura anche `sectionName` |
+| `reason`          | string    | obbligatorio, max 4000                                 |
+| `publicThreadId`  | string    | univoco, obbligatorio                                  |
+| `privateThreadId` | string    | univoco, `null` finché nessuno partecipa in proxy      |
+| `proxy`           | boolean   | `null` finché nessuno partecipa; `true` se l'ultima partecipazione è in proxy |
+| `isOpen`          | boolean   | default `true`                                         |
+| `staff`           | array     | `{discordId, username}` dello Staff che partecipa      |
+| `createdAt`       | timestamp | valorizzato dal server                                 |
+
+Corpo di `POST /tickets/{id}/staff`:
+
+```json
+{"discordId": "123…", "username": "alex", "proxy": true, "privateThreadId": "456…"}
+```
+
+`privateThreadId` è obbligatorio per la prima partecipazione in proxy; le
+successive riusano il thread esistente. Partecipare a un ticket chiuso dà `409`.
+
 ## Formato degli errori
 
 Tutte le API (non il token endpoint) rispondono con lo stesso corpo:
@@ -302,11 +435,11 @@ Tutte le API (non il token endpoint) rispondono con lo stesso corpo:
 
 | Status | Quando                                            |
 |--------|---------------------------------------------------|
-| 400    | payload non valido, enum inesistente, JSON rotto  |
+| 400    | payload non valido, enum inesistente, JSON rotto, richiesta incoerente (es. comma senza articolo) |
 | 401    | token assente, scaduto o non verificabile         |
 | 403    | token valido ma ruolo insufficiente               |
 | 404    | risorsa inesistente                               |
-| 409    | violazione di unicità (`discordId`, `code`) o eliminazione di una risorsa ancora referenziata |
+| 409    | violazione di unicità (`discordId`, `code`), eliminazione di una risorsa ancora referenziata o operazione non ammessa nello stato attuale (es. ticket già chiuso) |
 
 ## Struttura del progetto
 
