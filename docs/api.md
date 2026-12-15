@@ -354,9 +354,11 @@ migrate dal vecchio log scritto a mano. Il bot li passa entrambi.
 | `rules`           | array     | in lettura: `id`, `ruleSetCode`, `ruleSetName`, `reference`, `content`, `shortContent` |
 | `penalties`       | array     | almeno una: `{"type": "TIMEOUT", "durationDays": 7}`        |
 
-Penalità: `type` fra `WARNING` (richiamo privato), `TIMEOUT`, `KICK`, `BAN`;
-`durationDays` (> 0) è obbligatorio per `TIMEOUT` e facoltativo per gli altri tipi. Le
-penalità sono **solo registrate**: applicarle su Discord resta allo Staff.
+Penalità: `type` fra `WARNING` (richiamo privato), `DELETE_MESSAGES`
+(cancellazione dei messaggi registrati), `TIMEOUT`, `KICK`, `BAN`;
+`durationDays` (> 0) è obbligatorio per `TIMEOUT` e facoltativo per gli altri
+tipi. Le API **registrano** le penalità: è il bot ad applicarle su Discord
+subito dopo la registrazione dell'infrazione.
 
 ### Penalties
 
