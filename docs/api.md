@@ -408,6 +408,83 @@ Corpo di `POST /tickets/{id}/staff`:
 `privateThreadId` è obbligatorio per la prima partecipazione in proxy; le
 successive riusano il thread esistente. Partecipare a un ticket chiuso dà `409`.
 
+### Member group posts
+
+Annunci della funzione **Cerca Gruppo**. Il bot pubblica il messaggio e il
+thread su Discord e ne registra qui il riferimento; il thread nasce dal
+messaggio e ne condivide l'ID, quindi `discordThreadId` identifica entrambi.
+La scadenza degli annunci (6 ore) è gestita dal bot con il filtro
+`createdBefore`.
+
+| Metodo   | Path                                   | Descrizione                                             |
+|----------|----------------------------------------|---------------------------------------------------------|
+| `GET`    | `/member-group-posts`                  | Lista paginata, filtri `?memberDiscordId=` e `?createdBefore=` (istante ISO-8601, esclusivo; default `id,asc`) |
+| `GET`    | `/member-group-posts/{id}`             | Dettaglio                                               |
+| `GET`    | `/member-group-posts/by-thread/{threadId}` | Lookup per thread (o messaggio) dell'annuncio       |
+| `POST`   | `/member-group-posts`                  | Registrazione                                           |
+| `PUT`    | `/member-group-posts/{id}`             | Modifica del **solo** contenuto: `{"content": "…"}`     |
+| `DELETE` | `/member-group-posts/{id}`             | Eliminazione                                            |
+
+| Campo             | Tipo      | Note                                                   |
+|-------------------|-----------|--------------------------------------------------------|
+| `id`              | int       | generato                                               |
+| `memberDiscordId` | string    | obbligatorio, solo cifre                               |
+| `memberUsername`  | string    | obbligatorio, max 100                                  |
+| `type`            | enum      | `SOCIAL`, `ART`, `GAMES`                               |
+| `game`            | string    | max 50: obbligatorio per `GAMES`, vietato per gli altri tipi (`400`) |
+| `content`         | string    | obbligatorio, max 4000                                 |
+| `discordThreadId` | string    | univoco, obbligatorio, solo cifre                      |
+| `createdAt`       | timestamp | valorizzato dal server                                 |
+
+### Member voice channels
+
+Stanze vocali della funzione **Crea Vocale**. Il bot crea ed elimina il canale
+su Discord e ne registra qui il riferimento.
+
+| Metodo   | Path                                      | Descrizione                                          |
+|----------|-------------------------------------------|------------------------------------------------------|
+| `GET`    | `/member-voice-channels`                  | Lista paginata, filtro `?memberDiscordId=` (default `id,asc`) |
+| `GET`    | `/member-voice-channels/{id}`             | Dettaglio                                            |
+| `GET`    | `/member-voice-channels/by-channel/{channelId}` | Lookup per canale vocale Discord               |
+| `POST`   | `/member-voice-channels`                  | Registrazione                                        |
+| `PUT`    | `/member-voice-channels/{id}`             | Modifica di `type`, `maxParticipants` e `audienceId` |
+| `DELETE` | `/member-voice-channels/{id}`             | Eliminazione                                         |
+
+| Campo              | Tipo      | Note                                                  |
+|--------------------|-----------|-------------------------------------------------------|
+| `id`               | int       | generato                                              |
+| `memberDiscordId`  | string    | obbligatorio, solo cifre; non modificabile            |
+| `memberUsername`   | string    | obbligatorio, max 100; non modificabile               |
+| `type`             | enum      | `CHILL`, `NSFW` (18+), `FOCUS`                        |
+| `maxParticipants`  | int       | obbligatorio, da 0 (nessun limite) a 99               |
+| `audienceId`       | int       | `null` = tutta la community; il pubblico deve essere dello stesso membro (`404` se non esiste, `400` se è di un altro) |
+| `discordChannelId` | string    | univoco, obbligatorio, solo cifre; non modificabile   |
+| `createdAt`        | timestamp | valorizzato dal server                                |
+
+### Member voice channel audiences
+
+Pubblici della funzione **Crea Pubblico**: gruppi personali di membri che
+possono entrare nelle stanze vocali create con quel pubblico. I pubblici sono
+**personali**: `PUT` e `DELETE` con il `memberDiscordId` di un altro membro
+rispondono `404`, come se il pubblico non esistesse.
+
+| Metodo   | Path                                        | Descrizione                                        |
+|----------|---------------------------------------------|----------------------------------------------------|
+| `GET`    | `/member-voice-channel-audiences`           | Lista paginata, filtro `?memberDiscordId=` (default `id,asc`) |
+| `GET`    | `/member-voice-channel-audiences/{id}`      | Dettaglio                                          |
+| `POST`   | `/member-voice-channel-audiences`           | Creazione                                          |
+| `PUT`    | `/member-voice-channel-audiences/{id}`      | Modifica (stesso corpo della creazione; solo il creatore) |
+| `DELETE` | `/member-voice-channel-audiences/{id}`      | Eliminazione; con `?memberDiscordId=` solo se il pubblico è di quel membro. `409` se una stanza vocale lo usa |
+
+| Campo             | Tipo      | Note                                                   |
+|-------------------|-----------|--------------------------------------------------------|
+| `id`              | int       | generato                                               |
+| `memberDiscordId` | string    | obbligatorio, solo cifre: chi ha creato il pubblico    |
+| `memberUsername`  | string    | obbligatorio, max 100                                  |
+| `label`           | string    | obbligatorio, max 100: nome con cui il membro sceglie il pubblico nella select di "Crea Vocale" |
+| `usernames`       | string[]  | da 1 a 25 username Discord (non i soprannomi), max 32 caratteri e senza virgole; salvati in minuscolo, senza `@` iniziale né duplicati, come testo separato da virgola |
+| `createdAt`       | timestamp | valorizzato dal server                                 |
+
 ## Formato degli errori
 
 Tutte le API (non il token endpoint) rispondono con lo stesso corpo:
